@@ -9,5 +9,11 @@ export async function finalizarPedido(dados: PedidoCompleto) {
         body: JSON.stringify(dados),
     });
 
-    return await resposta.json();
+    const body = await resposta.json().catch(() => null);
+
+    if (!resposta.ok || !body?.sucesso) {
+        throw new Error(body?.erro || "Erro ao registrar pedido. Tente novamente.");
+    }
+
+    return body;
 }

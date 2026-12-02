@@ -8,9 +8,10 @@ import { CHAVE_PIX, QR_CODE_PIX } from "@/lib/dadosPix";
 
 interface ConfirmacaoPixProps {
     onConfirmar: () => void;
+    enviando?: boolean;
 }
 
-export default function ConfirmacaoPix({ onConfirmar }: ConfirmacaoPixProps) {
+export default function ConfirmacaoPix({ onConfirmar, enviando = false }: ConfirmacaoPixProps) {
     const [copiado, setCopiado] = useState(false);
 
     const copiarChave = async () => {
@@ -78,12 +79,16 @@ export default function ConfirmacaoPix({ onConfirmar }: ConfirmacaoPixProps) {
 
             <button
                 onClick={onConfirmar}
+                disabled={enviando}
                 className="
                     w-full bg-green-600 hover:bg-green-500 active:scale-[0.98]
+                    disabled:opacity-60 disabled:cursor-not-allowed
                     transition py-4 rounded-2xl font-bold text-white cursor-pointer
                 "
             >
-                Enviar comprovante e acompanhar pelo WhatsApp
+                {enviando
+                    ? "Enviando pedido..."
+                    : "Enviar comprovante e acompanhar pelo WhatsApp"}
             </button>
         </div>
     );

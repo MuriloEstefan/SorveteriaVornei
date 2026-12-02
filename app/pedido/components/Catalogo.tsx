@@ -4,6 +4,7 @@ import { ShoppingCart } from "lucide-react";
 import { ItemCarrinho, Produto } from "@/types/pedidos";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { lerCarrinho, salvarCarrinho, useCarrinho } from "@/lib/carrinhoStorage";
 import ListaCategoria from "./ListaCategorias";
 import { categorias } from "../data/categorias";
 import { buscarProdutosApi } from "../services/produtosApi";
@@ -17,17 +18,9 @@ export default function Catalogo() {
     const [produtos, setProdutos] = useState<Produto[]>([]);
     const [categoriaSelecionada, setCategoriaSelecionada] = useState("");
     const [pedidoSelecionado, setPedidoSelecionado] = useState<Produto | null>(null);
-    const [carrinho, setCarrinho] = useState<ItemCarrinho[]>([]);
+    const carrinho = useCarrinho();
     const [tipoModal, setTipoModal] = useState<"sorvete" | "milkshake" | "sobremesa" | "acaiCopo" | null>(null);
     const [carregandoProdutos, setCarregandoProdutos] = useState(false); // NOVO
-
-    useEffect(() => {
-        const carrinhoSalvo = sessionStorage.getItem("carrinho");
-
-        if (carrinhoSalvo) {
-            setCarrinho(JSON.parse(carrinhoSalvo));
-        }
-    }, []);
 
     useEffect(() => {
         async function carregarProdutos() {
@@ -53,12 +46,8 @@ export default function Catalogo() {
     }, [categoriaSelecionada]);
 
     const adicionarAoCarrinho = (novoPedido: ItemCarrinho) => {
-        const novoCarrinho = [...carrinho, novoPedido];
-        setCarrinho(novoCarrinho);
-
-        if (typeof window !== "undefined") {
-            sessionStorage.setItem("carrinho", JSON.stringify(novoCarrinho));
-        }
+        const carrinhoAtual = lerCarrinho();
+        salvarCarrinho([...carrinhoAtual, novoPedido]);
     }
 
     const router = useRouter();

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { ArrowLeft, QrCode, CreditCard, Banknote, Check } from "lucide-react";
 import { ItemCarrinho } from "@/types/pedidos";
 import { toast } from "react-toastify";
@@ -74,6 +75,7 @@ export default function EscolhaPagamento({
     fecharModal,
     finalizarCompra,
 }: Props) {
+    const [enviando, setEnviando] = useState(false);
     const totalComFrete = totalPedidos + frete;
 
     const montarDadosPedido = () => ({
@@ -96,13 +98,31 @@ export default function EscolhaPagamento({
     });
 
     const confirmarEEnviar = async () => {
-        const dadosPedido = montarDadosPedido();
-        await finalizarPedido(dadosPedido);
+        if (enviando) return;
 
-        abrirWhatsApp(dadosPedido);
-        toast.success("Pedido realizado com sucesso!");
-        fecharModal();
-        finalizarCompra();
+        if (carrinho.length === 0) {
+            toast.error("Seu carrinho está vazio.");
+            return;
+        }
+
+        setEnviando(true);
+        try {
+            const dadosPedido = montarDadosPedido();
+            await finalizarPedido(dadosPedido);
+
+            toast.success("Pedido realizado com sucesso!");
+            fecharModal();
+            finalizarCompra();
+            abrirWhatsApp(dadosPedido);
+        } catch (erro) {
+            const mensagem =
+                erro instanceof Error
+                    ? erro.message
+                    : "Erro ao enviar pedido. Tente novamente.";
+            toast.error(mensagem);
+        } finally {
+            setEnviando(false);
+        }
     };
 
     const clicouFinalizarPedido = async () => {
@@ -119,7 +139,8 @@ export default function EscolhaPagamento({
 
         <button
             onClick={voltar}
-            className="flex items-center gap-2 text-white/70 hover:text-[#d9a8e8] transition text-sm"
+            disabled={enviando}
+            className="flex items-center gap-2 text-white/70 hover:text-[#d9a8e8] transition text-sm disabled:opacity-50"
         >
             <ArrowLeft size={18}/>
             Voltar
@@ -222,7 +243,7 @@ export default function EscolhaPagamento({
 
         {formaPagamento === "PIX" && (
             <div className="animate-fade-in">
-                <ConfirmacaoPix onConfirmar={confirmarEEnviar} />
+                <ConfirmacaoPix onConfirmar={confirmarEEnviar} enviando={enviando} />
             </div>
         )}
 
@@ -255,11 +276,14 @@ export default function EscolhaPagamento({
         {formaPagamento !== "PIX" && (
             <button
                 onClick={clicouFinalizarPedido}
+                disabled={enviando}
                 className="
                     w-full
                     bg-green-600
                     hover:bg-green-500
                     active:scale-[0.98]
+                    disabled:opacity-60
+                    disabled:cursor-not-allowed
                     transition
                     py-4
                     rounded-2xl
@@ -268,7 +292,9 @@ export default function EscolhaPagamento({
                     cursor-pointer
                 "
             >
-                Finalizar Pedido e Acompanhar pelo Whatsapp
+                {enviando
+                    ? "Enviando pedido..."
+                    : "Finalizar Pedido e Acompanhar pelo Whatsapp"}
             </button>
         )}
 

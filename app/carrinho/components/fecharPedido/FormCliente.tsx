@@ -5,25 +5,28 @@ import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { toast } from "react-toastify";
 import Link from "next/link";
 
-type Props = {
-    voltar: () => void;
-
-    continuar: (dados: {
-        nome: string;
-        sobrenome: string;
-        telefone: string;
-        observacao: string;
-        colher: boolean;
-    }) => void;
+type DadosClienteForm = {
+    nome: string;
+    sobrenome: string;
+    telefone: string;
+    observacao: string;
+    colher: boolean;
 };
 
-export default function DadosCliente({ voltar, continuar }: Props) {
+type Props = {
+    voltar: () => void;
+    dadosIniciais?: DadosClienteForm;
 
-    const [nome, setNome] = useState("");
-    const [sobrenome, setSobrenome] = useState("");
-    const [telefone, setTelefone] = useState("");
-    const [observacao, setObservacao] = useState("");
-    const [colher, setColher] = useState(false);
+    continuar: (dados: DadosClienteForm) => void;
+};
+
+export default function DadosCliente({ voltar, dadosIniciais, continuar }: Props) {
+
+    const [nome, setNome] = useState(dadosIniciais?.nome ?? "");
+    const [sobrenome, setSobrenome] = useState(dadosIniciais?.sobrenome ?? "");
+    const [telefone, setTelefone] = useState(dadosIniciais?.telefone ?? "");
+    const [observacao, setObservacao] = useState(dadosIniciais?.observacao ?? "");
+    const [colher, setColher] = useState(dadosIniciais?.colher ?? false);
     const [aceitouPrivacidade, setAceitouPrivacidade] = useState(false);
 
     return (

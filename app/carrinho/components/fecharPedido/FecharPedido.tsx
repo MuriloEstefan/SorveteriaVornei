@@ -4,7 +4,12 @@ import DadosCliente from "./FormCliente";
 import { ItemCarrinho } from "@/types/pedidos";
 import { useFecharPedido } from "../../hooks/useFecharPedido";
 import { useLojaAberta } from "../../hooks/useLojaAberta"; 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import {
+    lerRascunhoCheckout,
+    limparRascunhoCheckout,
+    salvarRascunhoCheckout,
+} from "@/lib/carrinhoStorage";
 import EscolhaEntrega from "./EscolhaEntrega";
 import AcoesModal from "./AcoesModal";
 import Modal from "./Modal";
@@ -43,6 +48,87 @@ export default function FecharCarrinho({carrinho, totalPedidos, finalizarCompra}
     });
 
     const [frete, setFrete] = useState(0);
+    const restauradoRef = useRef(false);
+
+    useEffect(() => {
+        if (restauradoRef.current || carrinho.length === 0) return;
+        restauradoRef.current = true;
+
+        const rascunho = lerRascunhoCheckout();
+        if (!rascunho?.aberto) return;
+
+        let ativo = true;
+        queueMicrotask(() => {
+            if (!ativo) return;
+            setAberto(true);
+            setEtapa(rascunho.etapa || 1);
+            setTipoEntrega(rascunho.tipoEntrega || "");
+            setRua(rascunho.rua || "");
+            setNumero(rascunho.numero || "");
+            setBairro(rascunho.bairro || "");
+            setComplemento(rascunho.complemento || "");
+            setCidade(rascunho.cidade || "");
+            setFrete(rascunho.frete || 0);
+            setFormaPagamento(rascunho.formaPagamento || "");
+            setTrocoPara(rascunho.trocoPara || "");
+            if (rascunho.dadosCliente) {
+                setDadosCliente(rascunho.dadosCliente);
+            }
+        });
+
+        return () => {
+            ativo = false;
+        };
+    }, [
+        carrinho.length,
+        setAberto,
+        setEtapa,
+        setTipoEntrega,
+        setRua,
+        setNumero,
+        setBairro,
+        setComplemento,
+        setCidade,
+        setFormaPagamento,
+        setTrocoPara,
+    ]);
+
+    useEffect(() => {
+        if (!aberto) return;
+
+        salvarRascunhoCheckout({
+            aberto,
+            etapa,
+            tipoEntrega,
+            rua,
+            numero,
+            bairro,
+            complemento,
+            cidade,
+            frete,
+            formaPagamento,
+            trocoPara,
+            dadosCliente,
+        });
+    }, [
+        aberto,
+        etapa,
+        tipoEntrega,
+        rua,
+        numero,
+        bairro,
+        complemento,
+        cidade,
+        frete,
+        formaPagamento,
+        trocoPara,
+        dadosCliente,
+    ]);
+
+    const fecharModal = () => {
+        setAberto(false);
+        limparRascunhoCheckout();
+    };
 
     return (
         <>
@@ -106,7 +192,7 @@ export default function FecharCarrinho({carrinho, totalPedidos, finalizarCompra}
                                 numero={numero}
                                 bairro={bairro}
                                 cidade={cidade}
-                                fecharModal={() => setAberto(false)}
+                                fecharModal={fecharModal}
                                 continuar={() => setEtapa(2)}
                             />
                         </>
@@ -115,6 +201,7 @@ export default function FecharCarrinho({carrinho, totalPedidos, finalizarCompra}
                     {etapa === 2 && (
                         <DadosCliente
                             voltar={() => setEtapa(1)}
+                            dadosIniciais={dadosCliente}
                             continuar={(dados) => {
                                 setDadosCliente(dados);
                                 setEtapa(3);
@@ -139,7 +226,7 @@ export default function FecharCarrinho({carrinho, totalPedidos, finalizarCompra}
                             carrinho={carrinho}
                             totalPedidos={totalPedidos}
                             voltar={() => setEtapa(2)}
-                            fecharModal={() => setAberto(false)}
+                            fecharModal={fecharModal}
                             finalizarCompra={finalizarCompra}
                         />
                     )}
