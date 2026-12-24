@@ -2,6 +2,7 @@ import { toast } from "react-toastify";
 
 interface AcoesModalProps {
     tipoEntrega: string;
+    entregaAtiva: boolean;
 
     rua: string;
     numero: string;
@@ -14,6 +15,7 @@ interface AcoesModalProps {
 
 export default function AcoesModal({
     tipoEntrega,
+    entregaAtiva,
     rua,
     numero,
     bairro,
@@ -23,6 +25,15 @@ export default function AcoesModal({
 }: AcoesModalProps) {
 
     const validar = () => {
+        if (!tipoEntrega) {
+            toast.error("Escolha uma opção para continuar!");
+            return;
+        }
+
+        if (!entregaAtiva && tipoEntrega === "entrega") {
+            toast.error("As entregas estão temporariamente indisponíveis. Selecione retirada.");
+            return;
+        }
 
         if (
             tipoEntrega === "entrega" &&

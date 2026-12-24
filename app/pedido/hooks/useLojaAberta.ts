@@ -2,14 +2,21 @@
 
 import { useEffect, useState } from "react";
 
-export function useLojaAberta() {
+export function useStatusLoja() {
     const [aberta, setAberta] = useState(true);
+    const [entregaAtiva, setEntregaAtiva] = useState(true);
 
     const buscarStatus = () => {
         fetch("/api/loja-status", { cache: "no-store" })
             .then((res) => res.json())
-            .then((json) => setAberta(json.aberta))
-            .catch(() => setAberta(true));
+            .then((json) => {
+                if (typeof json.aberta === "boolean") setAberta(json.aberta);
+                if (typeof json.entregaAtiva === "boolean") setEntregaAtiva(json.entregaAtiva);
+            })
+            .catch(() => {
+                setAberta(true);
+                setEntregaAtiva(true);
+            });
     };
 
     useEffect(() => {
@@ -18,5 +25,10 @@ export function useLojaAberta() {
         return () => clearInterval(intervalo);
     }, []);
 
+    return { aberta, entregaAtiva };
+}
+
+export function useLojaAberta() {
+    const { aberta } = useStatusLoja();
     return aberta;
 }

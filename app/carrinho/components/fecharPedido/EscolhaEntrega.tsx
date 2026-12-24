@@ -4,6 +4,8 @@ interface EscolhaEntregaProps {
     tipoEntrega: string;
     setTipoEntrega: (tipo: string) => void;
 
+    entregaAtiva: boolean;
+
     rua: string;
     setRua: (rua: string) => void;
 
@@ -26,6 +28,8 @@ export default function EscolhaEntrega({
     tipoEntrega,
     setTipoEntrega,
 
+    entregaAtiva,
+
     rua,
     setRua,
 
@@ -45,10 +49,19 @@ export default function EscolhaEntrega({
 }: EscolhaEntregaProps) {
     return (
         <>
+            {!entregaAtiva && (
+                <div className="mb-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
+                    Entregas temporariamente indisponíveis. No momento, aceitamos apenas retirada no local.
+                </div>
+            )}
+
             <div className="space-y-3">
 
                 <button
-                    onClick={() => setTipoEntrega("retirada")}
+                    onClick={() => {
+                        setTipoEntrega("retirada");
+                        setFrete(0);
+                    }}
                     className={`
                         w-full
                         py-4
@@ -68,28 +81,32 @@ export default function EscolhaEntrega({
                 </button>
 
                 <button
-                    onClick={() => setTipoEntrega("entrega")}
+                    onClick={() => {
+                        if (!entregaAtiva) return;
+                        setTipoEntrega("entrega");
+                    }}
+                    disabled={!entregaAtiva}
                     className={`
                         w-full
                         py-4
                         rounded-2xl
                         transition
-                        text-white
-                        cursor-pointer
                         border
                         ${
-                            tipoEntrega === "entrega"
-                                ? "bg-[#8b2e9e] border-[#a83bc2]"
-                                : "bg-[#3d1f52] border-transparent"
+                            !entregaAtiva
+                                ? "bg-white/5 border-white/10 text-white/40 cursor-not-allowed"
+                                : tipoEntrega === "entrega"
+                                    ? "bg-[#8b2e9e] border-[#a83bc2] text-white cursor-pointer"
+                                    : "bg-[#3d1f52] border-transparent text-white cursor-pointer"
                         }
                     `}
                 >
-                    Entrega
+                    {entregaAtiva ? "Entrega" : "Entrega (indisponível)"}
                 </button>
 
             </div>
 
-            {tipoEntrega === "entrega" && (
+            {entregaAtiva && tipoEntrega === "entrega" && (
                 <FormEndereco
                     rua={rua}
                     setRua={setRua}

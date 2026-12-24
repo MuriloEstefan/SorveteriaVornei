@@ -1,10 +1,10 @@
 import { pool } from "@/lib/db";
 import { NextResponse } from "next/server";
-import { buscarLojaAberta } from "@/lib/configuracoesLojaAberta"; 
+import { buscarStatusLoja } from "@/lib/configuracoesLojaAberta"; 
 
 export async function POST(req: Request) {
-    // 👇 checa se a loja está aberta ANTES de processar qualquer coisa
-    const lojaAberta = await buscarLojaAberta();
+    // 👇 checa se a loja está aberta e se entrega está ativa ANTES de processar
+    const { aberta: lojaAberta, entregaAtiva } = await buscarStatusLoja();
 
     if (!lojaAberta) {
         return NextResponse.json(
@@ -20,6 +20,13 @@ export async function POST(req: Request) {
         return NextResponse.json(
             { erro: "Dados do pedido inválidos." },
             { status: 400 }
+        );
+    }
+
+    if (!entregaAtiva && dados?.entrega?.tipo === "entrega") {
+        return NextResponse.json(
+            { erro: "As entregas estão temporariamente indisponíveis. Selecione retirada no local." },
+            { status: 403 }
         );
     }
 

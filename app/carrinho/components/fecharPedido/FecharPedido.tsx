@@ -3,7 +3,7 @@
 import DadosCliente from "./FormCliente";
 import { ItemCarrinho } from "@/types/pedidos";
 import { useFecharPedido } from "../../hooks/useFecharPedido";
-import { useLojaAberta } from "../../hooks/useLojaAberta"; 
+import { useStatusLoja } from "../../hooks/useLojaAberta"; 
 import { useEffect, useRef, useState } from "react";
 import {
     lerRascunhoCheckout,
@@ -24,7 +24,7 @@ type Props = {
 }
 
 export default function FecharCarrinho({carrinho, totalPedidos, finalizarCompra}: Props) {
-    const lojaAberta = useLojaAberta(); 
+    const { aberta: lojaAberta, entregaAtiva } = useStatusLoja(); 
 
     const {
         aberto, setAberto,
@@ -49,6 +49,10 @@ export default function FecharCarrinho({carrinho, totalPedidos, finalizarCompra}
 
     const [frete, setFrete] = useState(0);
     const restauradoRef = useRef(false);
+
+    const tipoEntregaEfetivo =
+        !entregaAtiva && tipoEntrega === "entrega" ? "retirada" : tipoEntrega;
+    const freteEfetivo = tipoEntregaEfetivo === "retirada" ? 0 : frete;
 
     useEffect(() => {
         if (restauradoRef.current || carrinho.length === 0) return;
@@ -99,13 +103,13 @@ export default function FecharCarrinho({carrinho, totalPedidos, finalizarCompra}
         salvarRascunhoCheckout({
             aberto,
             etapa,
-            tipoEntrega,
+            tipoEntrega: tipoEntregaEfetivo,
             rua,
             numero,
             bairro,
             complemento,
             cidade,
-            frete,
+            frete: freteEfetivo,
             formaPagamento,
             trocoPara,
             dadosCliente,
@@ -113,13 +117,13 @@ export default function FecharCarrinho({carrinho, totalPedidos, finalizarCompra}
     }, [
         aberto,
         etapa,
-        tipoEntrega,
+        tipoEntregaEfetivo,
         rua,
         numero,
         bairro,
         complemento,
         cidade,
-        frete,
+        freteEfetivo,
         formaPagamento,
         trocoPara,
         dadosCliente,
@@ -141,6 +145,10 @@ export default function FecharCarrinho({carrinho, totalPedidos, finalizarCompra}
                     if (carrinho.length === 0 ) {
                         toast.error("Adicione pelo menos um item ao carrinho")
                         return;
+                    }
+                    if (!entregaAtiva && tipoEntregaEfetivo !== "retirada") {
+                        setTipoEntrega("retirada");
+                        setFrete(0);
                     }
                     setAberto(true);
                 }}
@@ -171,8 +179,9 @@ export default function FecharCarrinho({carrinho, totalPedidos, finalizarCompra}
                     {etapa === 1 && (
                         <>
                             <EscolhaEntrega
-                                tipoEntrega={tipoEntrega}
+                                tipoEntrega={tipoEntregaEfetivo}
                                 setTipoEntrega={setTipoEntrega}
+                                entregaAtiva={entregaAtiva}
                                 rua={rua}
                                 setRua={setRua}
                                 numero={numero}
@@ -187,7 +196,8 @@ export default function FecharCarrinho({carrinho, totalPedidos, finalizarCompra}
                             />
 
                             <AcoesModal
-                                tipoEntrega={tipoEntrega}
+                                tipoEntrega={tipoEntregaEfetivo}
+                                entregaAtiva={entregaAtiva}
                                 rua={rua}
                                 numero={numero}
                                 bairro={bairro}
@@ -216,13 +226,13 @@ export default function FecharCarrinho({carrinho, totalPedidos, finalizarCompra}
                             trocoPara={trocoPara}
                             setTrocoPara={setTrocoPara}
                             dadosCliente={dadosCliente}
-                            tipoEntrega={tipoEntrega}
+                            tipoEntrega={tipoEntregaEfetivo}
                             rua={rua}
                             numero={numero}
                             bairro={bairro}
                             complemento={complemento}
                             cidade={cidade}
-                            frete={frete} 
+                            frete={freteEfetivo} 
                             carrinho={carrinho}
                             totalPedidos={totalPedidos}
                             voltar={() => setEtapa(2)}
